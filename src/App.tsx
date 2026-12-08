@@ -437,6 +437,7 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
     if (!name) next.name = "Please enter your full name.";
     if (!phone) next.phone = "Please enter a phone number.";
     if (contact && !message) next.message = "Please tell us how we can help.";
+    if (method === "Email" && !email) next.email = "Please enter your email address so we can reply.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -496,7 +497,7 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
     {submitted && <div className="success" role="status"><strong>{contact ? "Enquiry sent successfully." : "Application submitted successfully."}</strong><p>Your details have been sent to nyamurorovtc2025@gmail.com. Our team will respond via your preferred contact method.</p></div>}
     {submitError && <div className="form-error" role="alert"><strong>Automatic submission unavailable</strong><p>{submitError}</p>{mailtoHref && <a className="action action-primary" href={mailtoHref}>Send via email app <Icon name="arrow" size={17} /></a>}</div>}
     <div className="field-row"><Field label="Full name" name="name" error={errors.name} /><Field label="Phone number" name="phone" type="tel" error={errors.phone} /></div>
-    <div className="field-row"><Field label="Email address (optional)" name="email" type="email" /><label className="field"><span>Programme applying for</span><select name="course" defaultValue={selectedCourse}><optgroup label="Vocational programmes">{courses.map((course) => <option key={course.title}>{course.title}</option>)}</optgroup><optgroup label="ICT Innovation Hub">{digitalPathways.map((pathway) => <option key={pathway.title}>{pathway.title}</option>)}</optgroup><option>Not sure yet</option></select></label></div>
+    <div className="field-row"><Field label="Email address (optional)" name="email" type="email" error={errors.email} /><label className="field"><span>Programme applying for</span><select name="course" defaultValue={selectedCourse}><optgroup label="Vocational programmes">{courses.map((course) => <option key={course.title}>{course.title}</option>)}</optgroup><optgroup label="ICT Innovation Hub">{digitalPathways.map((pathway) => <option key={pathway.title}>{pathway.title}</option>)}</optgroup><option>Not sure yet</option></select></label></div>
     <label className="field"><span>Preferred study option</span><select name="studyOption" defaultValue={selectedStudyOption}><option value="One-year programme">One-year vocational programme</option><option value="1-month short course">1-month vocational short course</option><option value="3-month short course">3-month vocational short course</option><option value="6-month short course">6-month vocational short course</option><option value="One-year ICT Innovation Hub programme">One-year ICT Innovation Hub programme</option></select></label>
     <fieldset><legend>Preferred contact method</legend><label><input type="radio" name="method" value="Phone" defaultChecked /> Phone</label><label><input type="radio" name="method" value="Email" /> Email</label></fieldset>
     {contact ? (
