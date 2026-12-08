@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { Enquiry, RetryableError, flushQueue, postEnquiry, queueEnquiry, sendAttachments } from "./submissions";
 
 type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
@@ -420,6 +421,15 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
   const [mailtoHref, setMailtoHref] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [queued, setQueued] = useState(false);
+  useEffect(() => {
+    const retry = () => {
+      void flushQueue();
+    };
+    retry();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, []);
   const selectedCourse = window.sessionStorage.getItem("applicationCourse") ?? courses[0].title;
   const selectedStudyOption = window.sessionStorage.getItem("applicationStudyOption") ?? "One-year programme";
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -459,31 +469,33 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
     setSubmitting(true);
     setSubmitError(null);
     setSubmitted(false);
+    setQueued(false);
+    const enquiry: Enquiry = {
+      type: contact ? "contact" : "application",
+      name,
+      phone,
+      email,
+      programme: course,
+      studyOption,
+      preferredContact: method,
+      message: contact ? message : "",
+      attachments: files.map((f) => f.name).join(", "),
+    };
     try {
-      const payload = new FormData();
-      payload.append("name", name);
-      payload.append("phone", phone);
-      payload.append("email", email || "Not provided");
-      payload.append("programme", course);
-      payload.append("study_option", studyOption);
-      payload.append("preferred_contact_method", method);
-      if (contact) {
-        payload.append("message", message);
-      } else if (files.length > 0) {
-        files.forEach((file) => payload.append("attachment", file));
-      } else {
-        payload.append("supporting_documents", "None uploaded");
+      try {
+        await postEnquiry(enquiry);
+      } catch (err) {
+        // Connection or server down: keep the enquiry on this device and retry later.
+        // Forms with files cannot be stored, so they still show the error and email fallback.
+        if (err instanceof RetryableError && files.length === 0) {
+          queueEnquiry(enquiry);
+          setQueued(true);
+          form.reset();
+          return;
+        }
+        throw err;
       }
-      payload.append("_subject", subject);
-      payload.append("_template", "table");
-      payload.append("_captcha", "false");
-
-      const res = await fetch("https://formsubmit.co/ajax/nyamurorovtc2025@gmail.com", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload,
-      });
-      if (!res.ok) throw new Error("Submission failed");
+      if (files.length > 0) await sendAttachments(files, subject, name);
       setSubmitted(true);
       setFiles([]);
       form.reset();
@@ -494,6 +506,7 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
     }
   };
   return <form className="enquiry-form" onSubmit={submit} noValidate>
+    {queued && <div className="success" role="status"><strong>Saved on this device.</strong><p>Your connection dropped, so your details are saved and will be sent automatically when you are back online. If it is urgent, call +263 77 634 7715 or +263 77 380 6274.</p></div>}
     {submitted && <div className="success" role="status"><strong>{contact ? "Enquiry sent successfully." : "Application submitted successfully."}</strong><p>Your details have been sent to nyamurorovtc2025@gmail.com. Our team will respond via your preferred contact method.</p></div>}
     {submitError && <div className="form-error" role="alert"><strong>Automatic submission unavailable</strong><p>{submitError}</p>{mailtoHref && <a className="action action-primary" href={mailtoHref}>Send via email app <Icon name="arrow" size={17} /></a>}</div>}
     <div className="field-row"><Field label="Full name" name="name" error={errors.name} /><Field label="Phone number" name="phone" type="tel" error={errors.phone} /></div>
