@@ -4,6 +4,9 @@
   "robots": {
     "index": false
   },
+  "icons": {
+    "icon": "/assets/cacee.svg"
+  },
   "accessibility": {
     "addBypassLinks": true,
     "ignoreReducedMotion": false
