@@ -9,7 +9,8 @@
 // ID of the "Nyamururo VTC Enquiries" sheet (the part of its URL between /d/ and /edit).
 const SHEET_ID = "1UG7r0fOX68uhmt2mM6i4Zwmp4FRYLmtbbhR2bQlgLZo";
 const SHEET_NAME = "Enquiries";
-const NOTIFY_EMAIL = "nyamurorovtc2025@gmail.com";
+// Everyone who receives each enquiry. Gmail sends one email to all of these addresses.
+const NOTIFY_EMAILS = ["nyamurorovtc2025@gmail.com", "vincent@uncommon.org"];
 const UPLOAD_FOLDER_NAME = "Nyamururo VTC Enquiry Uploads";
 const MAX_FILES = 5;
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB per file
@@ -67,11 +68,13 @@ function getUploadFolder_() {
   const folders = DriveApp.getFoldersByName(UPLOAD_FOLDER_NAME);
   if (folders.hasNext()) return folders.next();
   const folder = DriveApp.createFolder(UPLOAD_FOLDER_NAME);
-  try {
-    folder.addEditor(NOTIFY_EMAIL);
-  } catch (err) {
-    // Sharing is optional here; the folder stays in the owner's Drive.
-  }
+  NOTIFY_EMAILS.forEach((address) => {
+    try {
+      folder.addEditor(address);
+    } catch (err) {
+      // Sharing is optional here; the folder stays in the owner's Drive.
+    }
+  });
   return folder;
 }
 
@@ -97,7 +100,7 @@ function notify_(data, saved) {
     if (isContact) lines.push("", "Message:", data.message || "");
     const options = { name: "Nyamururo VTC Website" };
     if (data.email && data.email !== "Not provided") options.replyTo = data.email;
-    MailApp.sendEmail(NOTIFY_EMAIL, subject, lines.join("\n"), options);
+    MailApp.sendEmail(NOTIFY_EMAILS.join(","), subject, lines.join("\n"), options);
     return true;
   } catch (err) {
     return false;
