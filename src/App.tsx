@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import { Enquiry, RetryableError, flushQueue, postEnquiry, queueEnquiry, sendAttachments, sendDirect } from "./submissions";
+import { ALLOWED_UPLOAD_TYPES, Enquiry, MAX_UPLOAD_BYTES, RetryableError, flushQueue, postEnquiry, postWithFiles, queueEnquiry, sendDirect } from "./submissions";
 
 type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
@@ -450,6 +450,11 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
     if (method === "Email" && !email) next.email = "Please enter your email address so we can reply.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
+    const badFile = files.find((f) => f.size > MAX_UPLOAD_BYTES || !ALLOWED_UPLOAD_TYPES.includes(f.type));
+    if (badFile) {
+      setSubmitError(`"${badFile.name}" cannot be uploaded. Please use PDF, JPG, PNG or Word files under 5 MB.`);
+      return;
+    }
 
     const subject = contact
       ? `Nyamururo VTC Contact Enquiry — ${name}`
@@ -482,30 +487,26 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
       attachments: files.map((f) => f.name).join(", "),
     };
     try {
-      try {
-        await postEnquiry(enquiry);
-      } catch (err) {
-        if (!(err instanceof RetryableError)) throw err;
-        // The submit function is unreachable: send straight to FormSubmit instead.
+      if (files.length > 0) {
+        // Documents go to the Apps Script, which saves them to Google Drive.
+        await postWithFiles(enquiry, files);
+      } else {
         try {
-          await sendDirect(enquiry, subject, files);
-          setSubmitted(true);
-          setFiles([]);
-          form.reset();
-          return;
-        } catch {
-          // Keep text-only enquiries on this device to retry later.
-          // Forms with files cannot be stored, so they show the error and email fallback.
-          if (files.length === 0) {
+          await postEnquiry(enquiry);
+        } catch (err) {
+          if (!(err instanceof RetryableError)) throw err;
+          // The submit function is unreachable: send straight to FormSubmit instead.
+          try {
+            await sendDirect(enquiry, subject, []);
+          } catch {
+            // Keep the text enquiry on this device and retry later.
             queueEnquiry(enquiry);
             setQueued(true);
             form.reset();
             return;
           }
-          throw err;
         }
       }
-      if (files.length > 0) await sendAttachments(files, subject, name);
       setSubmitted(true);
       setFiles([]);
       form.reset();
