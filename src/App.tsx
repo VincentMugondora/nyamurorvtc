@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
-import { Enquiry, RetryableError, flushQueue, postEnquiry, queueEnquiry, sendAttachments } from "./submissions";
+import { Enquiry, RetryableError, flushQueue, postEnquiry, queueEnquiry, sendAttachments, sendDirect } from "./submissions";
 
 type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
@@ -485,15 +485,25 @@ function ApplicationForm({ contact = false }: { contact?: boolean }) {
       try {
         await postEnquiry(enquiry);
       } catch (err) {
-        // Connection or server down: keep the enquiry on this device and retry later.
-        // Forms with files cannot be stored, so they still show the error and email fallback.
-        if (err instanceof RetryableError && files.length === 0) {
-          queueEnquiry(enquiry);
-          setQueued(true);
+        if (!(err instanceof RetryableError)) throw err;
+        // The submit function is unreachable: send straight to FormSubmit instead.
+        try {
+          await sendDirect(enquiry, subject, files);
+          setSubmitted(true);
+          setFiles([]);
           form.reset();
           return;
+        } catch {
+          // Keep text-only enquiries on this device to retry later.
+          // Forms with files cannot be stored, so they show the error and email fallback.
+          if (files.length === 0) {
+            queueEnquiry(enquiry);
+            setQueued(true);
+            form.reset();
+            return;
+          }
+          throw err;
         }
-        throw err;
       }
       if (files.length > 0) await sendAttachments(files, subject, name);
       setSubmitted(true);

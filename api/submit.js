@@ -45,6 +45,7 @@ export default async function handler(req, res) {
 
   // 1. Copy to the Google Sheet log (optional until SHEET_WEBHOOK_URL is set).
   let logged = false;
+  let emailed = false;
   const sheetUrl = process.env.SHEET_WEBHOOK_URL;
   if (sheetUrl) {
     try {
@@ -54,31 +55,33 @@ export default async function handler(req, res) {
         body: JSON.stringify(record),
         redirect: "follow",
       });
-      logged = r.ok;
+      const result = await r.json().catch(() => ({}));
+      logged = r.ok && result.ok !== false;
+      // The Apps Script emails the admissions inbox itself.
+      emailed = logged && result.emailed === true;
     } catch {
       logged = false;
     }
   }
 
-  // 2. Email the admissions team through FormSubmit.
-  let emailed = false;
-  try {
-    const params = new URLSearchParams({
-      name: record.name,
-      phone: record.phone,
-      email: record.email,
-      programme: record.programme,
-      study_option: record.studyOption,
-      preferred_contact_method: record.preferredContact,
-      _subject: subject,
-      _template: "table",
-      _captcha: "false",
-    });
-    if (isContact) params.set("message", record.message);
+  // 2. Email through FormSubmit only if the sheet script did not send the email.
+  if (!emailed) try {
+    // Multipart form data, the same format the browser sends to FormSubmit.
+    const form = new FormData();
+    form.append("name", record.name);
+    form.append("phone", record.phone);
+    form.append("email", record.email);
+    form.append("programme", record.programme);
+    form.append("study_option", record.studyOption);
+    form.append("preferred_contact_method", record.preferredContact);
+    if (isContact) form.append("message", record.message);
+    form.append("_subject", subject);
+    form.append("_template", "table");
+    form.append("_captcha", "false");
     const r = await fetch(FORMSUBMIT_URL, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
-      body: params.toString(),
+      headers: { Accept: "application/json" },
+      body: form,
     });
     emailed = r.ok;
   } catch {

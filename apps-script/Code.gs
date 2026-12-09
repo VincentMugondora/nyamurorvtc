@@ -8,7 +8,10 @@
 // 4. Copy the Web app URL and add it to Vercel as the environment variable
 //    SHEET_WEBHOOK_URL (Project > Settings > Environment Variables), then redeploy.
 
+// ID of the "Nyamururo VTC Enquiries" sheet (the part of its URL between /d/ and /edit).
+const SHEET_ID = "1UG7r0fOX68uhmt2mM6i4Zwmp4FRYLmtbbhR2bQlgLZo";
 const SHEET_NAME = "Enquiries";
+const NOTIFY_EMAIL = "nyamurorovtc2025@gmail.com";
 const HEADERS = [
   "Received at", "Type", "Name", "Phone", "Email", "Programme",
   "Study option", "Preferred contact", "Message", "Attachments",
@@ -23,14 +26,41 @@ function doPost(e) {
       data.programme, data.studyOption, data.preferredContact,
       data.message, data.attachments,
     ]);
-    return jsonOut_({ ok: true });
+    const emailed = notify_(data);
+    return jsonOut_({ ok: true, emailed: emailed });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err) });
   }
 }
 
+// Emails the admissions inbox. Returns true if the email was sent.
+function notify_(data) {
+  try {
+    const isContact = data.type === "Contact enquiry";
+    const subject = isContact
+      ? "Nyamururo VTC Contact Enquiry — " + data.name
+      : "Nyamururo VTC Application — " + (data.programme || "Programme not selected") + " (" + data.name + ")";
+    const lines = [
+      "Full Name: " + data.name,
+      "Phone: " + data.phone,
+      "Email: " + (data.email || "Not provided"),
+      "Programme: " + (data.programme || ""),
+      "Study Option: " + (data.studyOption || ""),
+      "Preferred Contact Method: " + (data.preferredContact || ""),
+    ];
+    if (data.attachments) lines.push("Attachments (not uploaded by the website): " + data.attachments);
+    if (isContact) lines.push("", "Message:", data.message || "");
+    const options = { name: "Nyamururo VTC Website" };
+    if (data.email && data.email !== "Not provided") options.replyTo = data.email;
+    MailApp.sendEmail(NOTIFY_EMAIL, subject, lines.join("\n"), options);
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SHEET_ID);
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {

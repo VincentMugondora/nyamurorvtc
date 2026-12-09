@@ -47,7 +47,8 @@ export async function postEnquiry(enquiry: Enquiry): Promise<void> {
   } catch {
     throw new RetryableError("network");
   }
-  if (res.status >= 500) throw new RetryableError("server");
+  // 404 means the function is not deployed here (e.g. local dev or a preview host).
+  if (res.status >= 500 || res.status === 404) throw new RetryableError("server");
   if (!res.ok) {
     // Validation or other permanent problem: do not retry.
     const data = await res.json().catch(() => ({}));
@@ -82,6 +83,29 @@ export async function flushQueue(): Promise<number> {
     flushing = false;
   }
   return sent;
+}
+
+// Used when /api/submit cannot be reached: sends the enquiry (and any files)
+// straight to FormSubmit from the browser, as the site did before.
+export async function sendDirect(enquiry: Enquiry, subject: string, files: File[]): Promise<void> {
+  const payload = new FormData();
+  payload.append("name", enquiry.name);
+  payload.append("phone", enquiry.phone);
+  payload.append("email", enquiry.email || "Not provided");
+  payload.append("programme", enquiry.programme);
+  payload.append("study_option", enquiry.studyOption);
+  payload.append("preferred_contact_method", enquiry.preferredContact);
+  if (enquiry.type === "contact") payload.append("message", enquiry.message);
+  files.forEach((file) => payload.append("attachment", file));
+  payload.append("_subject", subject);
+  payload.append("_template", "table");
+  payload.append("_captcha", "false");
+  const res = await fetch(FORMSUBMIT_URL, {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body: payload,
+  });
+  if (!res.ok) throw new Error("FormSubmit rejected the submission");
 }
 
 // Attachments are sent straight to FormSubmit, since they can exceed the
