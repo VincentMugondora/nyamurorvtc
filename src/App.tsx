@@ -1,7 +1,7 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, MouseEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { ALLOWED_UPLOAD_TYPES, Enquiry, MAX_UPLOAD_BYTES, RetryableError, flushQueue, postEnquiry, postWithFiles, queueEnquiry, sendDirect } from "./submissions";
+import { Page, applyPageSeo } from "./seo";
 
-type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
 
 const photos = {
@@ -73,6 +73,7 @@ const courses = [
     category: "Creative trades",
     status: "Confirmed programme",
     image: photos.sewing,
+    imageAlt: "Sewing machine and textile tailoring representing the Clothing and Textiles programme at Nyamururo VTC",
     description: "Explore garment construction, textile handling, sewing techniques and practical clothing production.",
   },
   {
@@ -88,6 +89,7 @@ const courses = [
     category: "Construction",
     status: "Confirmed programme",
     image: photos.plumbing,
+    imageAlt: "Pipework and plumbing fittings representing the Plumbing programme at Nyamururo VTC",
     description: "Develop practical knowledge of plumbing systems, pipework, fittings, installation techniques and maintenance.",
   },
   {
@@ -128,6 +130,7 @@ const news = [
     title: "Nyamururo AI, Digital and Innovation Hub officially opened",
     summary: "Opened on 1 October 2026 in Gokwe North as Zimbabwe's first rural AI digital innovation hub—established by the Ministry of Youth Empowerment, Development and Vocational Training, UNDP Zimbabwe, and Uncommon.org, with support from the Ministry of ICT and other ministries.",
     image: photos.hubOpeningGroup,
+    imageAlt: "Official opening group photo of the Nyamururo AI, Digital and Innovation Hub in Gokwe North",
   },
   {
     category: "Events",
@@ -135,6 +138,7 @@ const news = [
     title: "Applications open for January 2027 vocational intake",
     summary: "Nyamururo VTC is now recruiting for January 2027 across all seven vocational programmes (Hospitality, Building, Carpentry and Joinery, Clothing and Textiles, Motor Mechanics, Plumbing, and Metal Fabrication and Welding). Please note: the ICT Innovation Hub is not currently accepting applications.",
     image: photos.carpentryShelf,
+    imageAlt: "Carpentry and Joinery trainee beside a completed wooden shelf at Nyamururo VTC",
   },
   {
     category: "Training",
@@ -142,6 +146,7 @@ const news = [
     title: "Stories from practical learning",
     summary: "A space for verified updates about student projects, workshops and skills development activities.",
     image: photos.buildingTank,
+    imageAlt: "Building trainees constructing brick masonry walls and timber formwork at Nyamururo VTC",
   },
   {
     category: "Community",
@@ -149,6 +154,7 @@ const news = [
     title: "Connecting skills and community",
     summary: "Future stories can highlight approved community activities and partnerships supported by the centre.",
     image: photos.weldingYardFabrication,
+    imageAlt: "Metal Fabrication and Welding trainees preparing steel sections in the Nyamururo VTC yard",
   },
 ];
 
@@ -171,13 +177,52 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-function Action({ children, page, variant = "primary", onClick }: { children: ReactNode; page?: Page; variant?: "primary" | "light" | "outline" | "text"; onClick?: () => void }) {
-  return <button className={`action action-${variant}`} onClick={() => { if (page) goTo(page); onClick?.(); }}>{children}<Icon name="arrow" size={17} /></button>;
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const VALID_PAGES: Page[] = ["home", "about", "courses", "admissions", "student-life", "news", "gallery", "contact"];
+
+function pageToPath(page: Page): string {
+  return page === "home" ? `${BASE_PATH}/` : `${BASE_PATH}/${page}`;
+}
+
+function getPageFromLocation(): Page {
+  const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase() as Page;
+  if (VALID_PAGES.includes(hash)) {
+    const cleanPath = pageToPath(hash);
+    if (window.location.pathname !== cleanPath) {
+      window.history.replaceState({}, "", cleanPath);
+    }
+    return hash;
+  }
+  const relPath = BASE_PATH && window.location.pathname.startsWith(BASE_PATH)
+    ? window.location.pathname.slice(BASE_PATH.length)
+    : window.location.pathname;
+  const slug = relPath.replace(/^\/+|\/+$/g, "").toLowerCase() as Page;
+  return VALID_PAGES.includes(slug) ? slug : "home";
 }
 
 function goTo(page: Page) {
-  window.location.hash = page === "home" ? "" : page;
+  const target = pageToPath(page);
+  if (window.location.pathname !== target || window.location.hash) {
+    window.history.pushState({}, "", target);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function handleNavClick(page: Page, after?: () => void) {
+  return (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    goTo(page);
+    after?.();
+  };
+}
+
+function Action({ children, page, variant = "primary", onClick }: { children: ReactNode; page?: Page; variant?: "primary" | "light" | "outline" | "text"; onClick?: () => void }) {
+  if (page) {
+    return <a className={`action action-${variant}`} href={pageToPath(page)} onClick={handleNavClick(page, onClick)}>{children}<Icon name="arrow" size={17} /></a>;
+  }
+  return <button className={`action action-${variant}`} onClick={() => onClick?.()}>{children}<Icon name="arrow" size={17} /></button>;
 }
 
 function openCourse(courseTitle: string) {
@@ -194,20 +239,20 @@ function applyForCourse(courseTitle: string, studyOption = "One-year programme")
 }
 
 function Brand({ light = false }: { light?: boolean }) {
-  return <button className={`brand ${light ? "brand-light" : ""}`} onClick={() => goTo("home")} aria-label="Nyamururo VTC home">
+  return <a className={`brand ${light ? "brand-light" : ""}`} href={pageToPath("home")} onClick={handleNavClick("home")} aria-label="Nyamururo VTC home">
     <img className="brand-logo" src="/assets/cacee.svg" alt="Nyamururo Vocational Training Centre" width={483} height={565} />
-  </button>;
+  </a>;
 }
 
 function Header({ page }: { page: Page }) {
   const [open, setOpen] = useState(false);
   return <>
-    <div className="announcement"><span>Institutional notice</span><p>Contact the centre directly for verified admissions and intake information.</p><button onClick={() => goTo("contact")}>Enquire <Icon name="arrow" size={14} /></button></div>
+    <div className="announcement"><span>Institutional notice</span><p>Contact the centre directly for verified admissions and intake information.</p><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Enquire <Icon name="arrow" size={14} /></a></div>
     <header className="header">
       <div className="container nav-wrap">
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
-          {navItems.map((item) => <button key={item.page} className={page === item.page ? "active" : ""} onClick={() => goTo(item.page)}>{item.label}</button>)}
+          {navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} className={page === item.page ? "active" : ""} aria-current={page === item.page ? "page" : undefined} onClick={handleNavClick(item.page)}>{item.label}</a>)}
         </nav>
         <Action page="admissions">Apply now</Action>
         <button className="menu-button" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" size={26} /></button>
@@ -215,7 +260,7 @@ function Header({ page }: { page: Page }) {
     </header>
     <div className={`mobile-drawer ${open ? "open" : ""}`} aria-hidden={!open}>
       <div className="drawer-top"><Brand /><button className="icon-button" onClick={() => setOpen(false)} aria-label="Close menu"><Icon name="close" size={26} /></button></div>
-      <nav aria-label="Mobile navigation">{navItems.map((item) => <button key={item.page} onClick={() => { setOpen(false); goTo(item.page); }}>{item.label}<Icon name="arrow" /></button>)}</nav>
+      <nav aria-label="Mobile navigation">{navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} onClick={handleNavClick(item.page, () => setOpen(false))}>{item.label}<Icon name="arrow" /></a>)}</nav>
       <Action page="admissions" onClick={() => setOpen(false)}>Start an application</Action>
     </div>
     {open && <button className="drawer-overlay" aria-label="Close menu" onClick={() => setOpen(false)} />}
@@ -230,8 +275,8 @@ function SectionHeading({ label, title, copy, centered = false }: { label?: stri
   </div>;
 }
 
-function Image({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
-  return <img className={className} src={src} alt={alt} loading="lazy" />;
+function Image({ src, alt, className = "", priority = false }: { src: string; alt: string; className?: string; priority?: boolean }) {
+  return <img className={className} src={src} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding={priority ? "sync" : "async"} />;
 }
 
 function CourseCard({ course, onSelect }: { course: (typeof courses)[number] & { imageAlt?: string }; onSelect?: () => void }) {
@@ -239,7 +284,11 @@ function CourseCard({ course, onSelect }: { course: (typeof courses)[number] & {
     <div className="course-image"><Image src={course.image} alt={course.imageAlt ?? `Representative photography for the ${course.title} programme`} /><span>{course.status}</span></div>
     <div className="course-body"><p className="course-category">{course.category}</p><h3>{course.title}</h3><p>{course.description}</p>
       <div className="course-formats"><span>1-year programme</span><span>1, 3 or 6-month short courses</span></div>
-      <button className="text-link" onClick={() => onSelect ? onSelect() : openCourse(course.title)}>Open course <Icon name="arrow" size={16} /></button>
+      {onSelect ? (
+        <button className="text-link" onClick={onSelect}>Open course <Icon name="arrow" size={16} /></button>
+      ) : (
+        <a className="text-link" href={pageToPath("courses")} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openCourse(course.title); }}>Open course <Icon name="arrow" size={16} /></a>
+      )}
     </div>
   </article>;
 }
@@ -260,7 +309,7 @@ function InnovationHub({ compact = false }: { compact?: boolean }) {
       <div className="pathway-grid">
         {digitalPathways.map((pathway, index) => <article className="pathway-card" key={pathway.title}>
           <div className="pathway-image"><Image src={pathway.image} alt={`Learner representing the ${pathway.title} pathway`} /><span>0{index + 1}</span></div>
-          <div><p>{pathway.title} · One year</p><h3>{pathway.headline}</h3><p>{pathway.description}</p><button className="hub-link" onClick={() => goTo("courses")}>Explore {pathway.title} <Icon name="arrow" size={16} /></button></div>
+          <div><p>{pathway.title} · One year</p><h3>{pathway.headline}</h3><p>{pathway.description}</p><a className="hub-link" href={pageToPath("courses")} onClick={handleNavClick("courses")}>Explore {pathway.title} <Icon name="arrow" size={16} /></a></div>
         </article>)}
       </div>
     </div>
@@ -271,11 +320,14 @@ function Footer() {
   return <footer className="footer">
     <div className="container footer-grid">
       <div className="footer-lead"><Brand light /><p>Practical vocational learning for learners in Nyamururo, Gokwe North and surrounding communities.</p><p className="footer-contact"><a href="mailto:nyamurorovtc2025@gmail.com">nyamurorovtc2025@gmail.com</a><br /><a href="tel:+263776347715">+263 77 634 7715</a> · <a href="tel:+263773806274">+263 77 380 6274</a></p></div>
-      <div><h3>Explore</h3>{navItems.slice(1, 5).map((n) => <button key={n.page} onClick={() => goTo(n.page)}>{n.label}</button>)}</div>
-      <div><h3>Information</h3><button onClick={() => goTo("admissions")}>How to apply</button><button onClick={() => goTo("news")}>Announcements</button><button onClick={() => goTo("gallery")}>Gallery</button><button onClick={() => goTo("contact")}>Contact</button></div>
+      <div><h3>Explore</h3>{navItems.slice(1, 5).map((n) => <a key={n.page} href={pageToPath(n.page)} onClick={handleNavClick(n.page)}>{n.label}</a>)}</div>
+      <div><h3>Information</h3><a href={pageToPath("admissions")} onClick={handleNavClick("admissions")}>How to apply</a><a href={pageToPath("news")} onClick={handleNavClick("news")}>Announcements</a><a href={pageToPath("gallery")} onClick={handleNavClick("gallery")}>Gallery</a><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Contact</a></div>
       <div><h3>Location</h3><p>Nyamururo, Gokwe North<br />Nembudziya<br />Zimbabwe</p></div>
     </div>
-    <div className="container footer-bottom"><span>© {new Date().getFullYear()} Nyamururo VTC</span><span>Nyamururo Vocational Training Centre · Gokwe North, Zimbabwe</span></div>
+    <div className="container footer-bottom">
+      <span>© {new Date().getFullYear()} Nyamururo VTC · Gokwe North, Zimbabwe</span>
+      <span className="footer-credits">Designed by Munyaradzi Mamu · Developed by <a href="https://zimnovate.co.zw" target="_blank" rel="noopener noreferrer">Zimnovate</a>, <a href="https://vincentmugondora.com" target="_blank" rel="noopener noreferrer">vincentmugondora.com</a></span>
+    </div>
   </footer>;
 }
 
@@ -296,7 +348,7 @@ function Home() {
           <div className="button-row"><Action page="courses">Explore our courses</Action><Action page="admissions" variant="text">How to apply</Action></div>
           <div className="hero-note"><span>01</span><p>Practical skills.<br />Real opportunities.<br />A stronger future.</p></div>
         </div>
-        <div className="hero-visual"><Image src={photos.weldingTrusses} alt="Nyamururo VTC trainees assembling structural steel roof trusses on campus" /><div className="photo-credit">Nyamururo VTC · Gokwe, Zimbabwe</div><div className="hero-stamp"><strong>Learn</strong><span>by doing</span></div></div>
+        <div className="hero-visual"><Image src={photos.weldingTrusses} alt="Nyamururo VTC trainees assembling structural steel roof trusses on campus" priority /><div className="photo-credit">Nyamururo VTC · Gokwe, Zimbabwe</div><div className="hero-stamp"><strong>Learn</strong><span>by doing</span></div></div>
       </div>
     </section>
 
@@ -347,19 +399,19 @@ function Home() {
 }
 
 function NewsCard({ item }: { item: typeof news[number] }) {
-  return <article className="news-card"><Image src={item.image} alt="" /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><button className="text-link" onClick={() => goTo("news")}>Read more <Icon name="arrow" size={16} /></button></article>;
+  return <article className="news-card"><Image src={item.image} alt={item.imageAlt} /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><a className="text-link" href={pageToPath("news")} onClick={handleNavClick("news")}>Read more <Icon name="arrow" size={16} /></a></article>;
 }
 
 function ClosingCTA() {
   return <section className="closing-cta"><div className="container"><span className="eyebrow">Start your journey</span><h2>Ready to Take the Next Step?</h2><p>Explore our training programmes and speak with the centre about the right path for your future.</p><div className="button-row"><Action page="courses" variant="light">Explore courses</Action><Action page="contact" variant="outline">Contact admissions</Action></div></div></section>;
 }
 
-function PageHero({ label, title, copy, image }: { label: string; title: string; copy: string; image?: string }) {
-  return <section className={`page-hero ${image ? "with-image" : ""}`}><div className="container"><div><span className="eyebrow">{label}</span><h1>{title}</h1><p>{copy}</p></div>{image && <Image src={image} alt="" />}</div></section>;
+function PageHero({ label, title, copy, image, imageAlt = "" }: { label: string; title: string; copy: string; image?: string; imageAlt?: string }) {
+  return <section className={`page-hero ${image ? "with-image" : ""}`}><div className="container"><div><span className="eyebrow">{label}</span><h1>{title}</h1><p>{copy}</p></div>{image && <Image src={image} alt={imageAlt} priority />}</div></section>;
 }
 
 function About() {
-  return <main><PageHero label="About Nyamururo VTC" title="Practical education, rooted in community." copy="A vocational training centre serving learners in Nyamururo, Gokwe and surrounding communities." image={photos.buildingStructure} />
+  return <main><PageHero label="About Nyamururo VTC" title="Practical education, rooted in community." copy="A vocational training centre serving learners in Nyamururo, Gokwe and surrounding communities." image={photos.buildingStructure} imageAlt="Completed brick structure constructed by Building trainees at Nyamururo VTC" />
     <section className="section"><div className="container content-grid"><SectionHeading label="Our purpose" title="Creating pathways through practical learning." /><div><p className="lead">Nyamururo VTC provides a setting where learners can develop useful technical skills through guided, practical education.</p><p>The centre’s official history, mission and vision are awaiting approved wording. This website intentionally avoids making claims that have not been verified.</p></div></div></section>
     <section className="section soft-section"><div className="container three-grid"><InfoBlock number="01" title="Training philosophy" text="Learning by doing, practising techniques and building confidence through purposeful work." /><InfoBlock number="02" title="Learning environment" text="A practical setting designed around instruction, workshops, tools, teamwork and safe practice." /><InfoBlock number="03" title="Community contribution" text="Skills education can help people participate in local enterprise and strengthen their communities." /></div></section>
     <section className="section"><div className="container split-grid"><div className="image-frame"><Image src={photos.carpentrySaw} alt="Carpentry trainee working at a table saw in the Nyamururo VTC workshop" /></div><div><SectionHeading label="Our approach" title="Capability built one project at a time." /><p className="lead">Practical education brings knowledge and application together.</p><p>At Nyamururo VTC, the goal is to create an environment where learners can understand a technique, practise it with care and see tangible progress in their work.</p><Action page="courses" variant="text">Explore available courses</Action></div></div></section><ClosingCTA /></main>;
@@ -562,7 +614,7 @@ function StudentLife() {
     { src: photos.weldingArcSpark, dept: "Metal Fabrication and Welding", title: "Arc welding & steel fabrication", caption: "Trainees welding and cutting steel channels outdoors during practical fabrication." },
     { src: photos.carpentryCeiling, dept: "Carpentry and Joinery", title: "Interior ceiling installation", caption: "Teamwork on scaffolding fitting ceiling boards to timber roof trusses." },
   ];
-  return <main><PageHero label="Student life" title="Learn together. Make something real." copy="A future home for approved stories about workshops, classroom learning, projects and the people who make the centre a community." image={photos.weldingSteelPrep} />
+  return <main><PageHero label="Student life" title="Learn together. Make something real." copy="A future home for approved stories about workshops, classroom learning, projects and the people who make the centre a community." image={photos.weldingSteelPrep} imageAlt="Metal Fabrication and Welding trainees preparing steel channels together at Nyamururo VTC" />
     <section className="section"><div className="container"><SectionHeading label="The student experience" title="More than technical knowledge." copy="Practical education also develops problem-solving, communication, patience and pride in work." /><div className="three-grid"><InfoBlock number="01" title="Workshop practice" text="Build familiarity with tools, materials and methods through guided practice." /><InfoBlock number="02" title="Collaboration" text="Learn alongside peers, share ideas and solve practical challenges together." /><InfoBlock number="03" title="Student projects" text="Put learning into action through purposeful exercises and completed work." /></div></div></section>
     <section className="section soft-section"><div className="container">
       <div className="heading-row"><SectionHeading label="Life in the workshops" title="Trainees at work across departments." copy="Real moments from Nyamururo VTC workshops and practical training sites." /><Action page="gallery" variant="outline">Open full gallery</Action></div>
@@ -680,22 +732,26 @@ function IntakeFloatingNotice({ page }: { page: Page }) {
     <h3>Applications Now Open</h3>
     <p>Recruiting across all 7 vocational programmes (1-year &amp; short courses). ICT Hub closed for this intake.</p>
     <div className="intake-toast-actions">
-      <button className="action action-primary" onClick={() => { setVisible(false); goTo("admissions"); window.setTimeout(() => document.getElementById("application-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); }}>Apply now <Icon name="arrow" size={15} /></button>
-      <button className="intake-toast-link" onClick={() => { setVisible(false); goTo("courses"); }}>Courses</button>
+      <a className="action action-primary" href={pageToPath("admissions")} onClick={handleNavClick("admissions", () => { setVisible(false); window.setTimeout(() => document.getElementById("application-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120); })}>Apply now <Icon name="arrow" size={15} /></a>
+      <a className="intake-toast-link" href={pageToPath("courses")} onClick={handleNavClick("courses", () => setVisible(false))}>Courses</a>
     </div>
   </aside>;
 }
 
 function App() {
-  const getPage = (): Page => {
-    const hash = window.location.hash.replace("#", "") as Page;
-    return navItems.some((n) => n.page === hash) || hash === "gallery" ? hash : "home";
-  };
-  const [page, setPage] = useState<Page>(getPage);
+  const [page, setPage] = useState<Page>(getPageFromLocation);
   useEffect(() => {
-    const update = () => setPage(getPage());
-    window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update);
+    const update = () => setPage(getPageFromLocation());
+    window.addEventListener("popstate", update);
+    window.addEventListener("hashchange", update);
+    return () => {
+      window.removeEventListener("popstate", update);
+      window.removeEventListener("hashchange", update);
+    };
   }, []);
+  useEffect(() => {
+    applyPageSeo(page);
+  }, [page]);
   const pages: Record<Page, ReactNode> = {
     home: <Home />, about: <About />, courses: <Courses />, admissions: <Admissions />,
     "student-life": <StudentLife />, news: <News />, gallery: <Gallery />, contact: <Contact />,

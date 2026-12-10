@@ -1,7 +1,26 @@
 {
-  "name": "figma-make-app",
+  "name": "nyamurorvtc",
   "private": true,
   "version": "1.0.0",
+  "description": "Official website for Nyamururo Vocational Training Centre in Gokwe North, Zimbabwe.",
+  "homepage": "https://nyamurorovtc.co.zw",
+  "author": "Zimnovate (https://zimnovate.co.zw) & Vincent Mugondora (https://vincentmugondora.com)",
+  "contributors": [
+    {
+      "name": "Munyaradzi Mamu",
+      "role": "Designer"
+    },
+    {
+      "name": "Zimnovate",
+      "url": "https://zimnovate.co.zw",
+      "role": "Developer"
+    },
+    {
+      "name": "Vincent Mugondora",
+      "url": "https://vincentmugondora.com",
+      "role": "Developer"
+    }
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

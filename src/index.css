@@ -25,7 +25,7 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: "DM Sans", sans-serif; line-height: 1.6; }
 button, input, select, textarea { font: inherit; }
 button { color: inherit; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 img { display: block; width: 100%; object-fit: cover; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3 { font-family: "Manrope", sans-serif; line-height: 1.08; letter-spacing: -.035em; }
@@ -44,18 +44,18 @@ p { color: var(--muted); }
 .announcement { min-height: 38px; background: var(--green-dark); color: white; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 24px; font-size: 12px; }
 .announcement span { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
 .announcement p { color: #d7e2f2; margin: 0; }
-.announcement button { border: 0; background: transparent; color: white; display: flex; gap: 5px; align-items: center; cursor: pointer; font-weight: 600; }
+.announcement button, .announcement a { border: 0; background: transparent; color: white; display: flex; gap: 5px; align-items: center; cursor: pointer; font-weight: 600; text-decoration: none; }
 .header { position: sticky; top: 0; z-index: 30; height: 82px; background: rgba(247,246,240,.96); border-bottom: 1px solid rgba(8,46,97,.12); backdrop-filter: blur(14px); }
 .nav-wrap { height: 100%; display: flex; align-items: center; gap: 34px; }
-.brand { display: inline-flex; align-items: center; border: 0; background: var(--green-dark); padding: 6px 12px; border-radius: 6px; cursor: pointer; text-align: left; flex: none; }
+.brand { display: inline-flex; align-items: center; border: 0; background: var(--green-dark); padding: 6px 12px; border-radius: 6px; cursor: pointer; text-align: left; flex: none; text-decoration: none; }
 .brand-logo { display: block; height: 54px; width: auto; object-fit: contain; }
 .brand-light { background: transparent; padding: 0; }
 .brand-light .brand-logo { height: 84px; }
 .desktop-nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
-.desktop-nav button { background: none; border: 0; padding: 30px 0 28px; cursor: pointer; font-size: 13px; font-weight: 600; position: relative; }
-.desktop-nav button:after { content: ""; position: absolute; bottom: 19px; height: 2px; left: 0; right: 100%; background: var(--gold); transition: right .25s; }
-.desktop-nav button:hover:after, .desktop-nav button.active:after { right: 0; }
-.action { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 14px; border: 1px solid transparent; padding: 12px 20px; font-weight: 700; font-size: 13px; letter-spacing: .01em; cursor: pointer; transition: transform .2s, background .2s, color .2s; }
+.desktop-nav button, .desktop-nav a { background: none; border: 0; padding: 30px 0 28px; cursor: pointer; font-size: 13px; font-weight: 600; position: relative; color: inherit; text-decoration: none; }
+.desktop-nav button:after, .desktop-nav a:after { content: ""; position: absolute; bottom: 19px; height: 2px; left: 0; right: 100%; background: var(--gold); transition: right .25s; }
+.desktop-nav button:hover:after, .desktop-nav button.active:after, .desktop-nav a:hover:after, .desktop-nav a.active:after { right: 0; }
+.action { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 14px; border: 1px solid transparent; padding: 12px 20px; font-weight: 700; font-size: 13px; letter-spacing: .01em; cursor: pointer; text-decoration: none; transition: transform .2s, background .2s, color .2s; }
 .action:hover { transform: translateY(-2px); }
 .action-primary { color: white; background: var(--green); border-color: var(--green); }
 .action-primary:hover { background: var(--green-deep); }
@@ -110,7 +110,7 @@ p { color: var(--muted); }
 .course-body > p:not(.course-category) { min-height: 76px; }
 .course-formats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
 .course-formats span { border: 1px solid var(--line); color: var(--green-deep); padding: 5px 8px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-.text-link { border: 0; background: none; padding: 6px 0; color: var(--green); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.text-link { border: 0; background: none; padding: 6px 0; color: var(--green); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; text-decoration: none; }
 .innovation-hub { background: #101815; color: white; padding: 118px 0 105px; overflow: hidden; position: relative; }
 .innovation-hub:before { content: ""; position: absolute; width: 560px; height: 560px; right: -260px; top: -270px; border: 1px solid rgba(200,255,98,.16); border-radius: 50%; box-shadow: 0 0 0 80px rgba(200,255,98,.025), 0 0 0 160px rgba(200,255,98,.018); pointer-events: none; }
 .hub-intro { display: grid; grid-template-columns: .9fr 1.1fr; gap: 8%; align-items: center; margin-bottom: 80px; }
@@ -136,7 +136,7 @@ p { color: var(--muted); }
 .pathway-card > div > p:first-child { color: var(--lime); font: 700 10px "Manrope"; text-transform: uppercase; letter-spacing: .13em; }
 .pathway-card h3 { color: white; font-size: 25px; min-height: 54px; margin-bottom: 15px; }
 .pathway-card > div > p:not(:first-child) { color: #9faca7; font-size: 13px; min-height: 105px; }
-.hub-link { border: 0; border-bottom: 1px solid var(--lime); background: transparent; color: white; padding: 7px 0; display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.hub-link { border: 0; border-bottom: 1px solid var(--lime); background: transparent; color: white; padding: 7px 0; display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; }
 .hub-link:hover { color: var(--lime); }
 .hub-note { color: #788780; font-size: 10px; max-width: 800px; margin: 22px 0 0 auto; text-align: right; }
 .innovation-hub.compact { padding-top: 105px; }
@@ -318,9 +318,14 @@ fieldset legend { width: 100%; } fieldset label { font-size: 13px; }
 .footer-contact a:hover { text-decoration: underline; }
 .temporary { color: var(--gold); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
 .footer h3 { font-size: 13px; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 22px; }
-.footer-grid > div > button { display: block; border: 0; background: none; color: #cddbed; padding: 5px 0; cursor: pointer; font-size: 13px; }
+.footer-grid > div > button, .footer-grid > div > a:not(.brand) { display: block; border: 0; background: none; color: #cddbed; padding: 5px 0; cursor: pointer; font-size: 13px; text-decoration: none; }
+.footer-grid > div > button:hover, .footer-grid > div > a:not(.brand):hover { color: white; }
 .footer-grid > div > p { color: #bfd0e6; font-size: 13px; }.footer .muted { color: #869bb8; font-size: 11px; }
-.footer-bottom { border-top: 1px solid rgba(255,255,255,.12); margin-top: 55px; padding-top: 20px; display: flex; justify-content: space-between; color: #869bb8; font-size: 10px; }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,.12); margin-top: 55px; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; color: #869bb8; font-size: 11px; }
+.footer-bottom a { color: var(--gold); text-decoration: none; font-weight: 600; }
+.footer-bottom a:hover { text-decoration: underline; }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 2147483647; transform: translateY(-150%); border-radius: 6px; background: var(--green-dark); color: #fff; padding: 8px 12px; font: 600 14px/1.2 "Manrope", system-ui, sans-serif; text-decoration: none; }
+.skip-link:focus { transform: translateY(0); }
 
 @media (max-width: 1100px) {
   .container { width: min(calc(100% - 48px), var(--max)); }
@@ -329,7 +334,7 @@ fieldset legend { width: 100%; } fieldset label { font-size: 13px; }
   .mobile-drawer.open { transform: translateX(0); }.drawer-overlay { display: block; position: fixed; z-index: 70; inset: 0; background: rgba(5,31,69,.5); border: 0; }
   .drawer-top { display: flex; justify-content: space-between; align-items: center; }.drawer-top .icon-button { display: block; }
   .mobile-drawer nav { margin: 50px 0 30px; border-top: 1px solid var(--line); }
-  .mobile-drawer nav button { width: 100%; display: flex; justify-content: space-between; padding: 17px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-weight: 700; cursor: pointer; }
+  .mobile-drawer nav button, .mobile-drawer nav a { width: 100%; display: flex; justify-content: space-between; padding: 17px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-weight: 700; cursor: pointer; color: inherit; text-decoration: none; }
   .hero-grid { grid-template-columns: 48% 52%; }.hero h1 { font-size: 58px; }.hero-note { margin-top: 45px; }
   .benefit-grid { grid-template-columns: 1fr 1fr; }.benefit-grid article:nth-child(2) { border-right: 0; }.benefit-grid article { border-bottom: 1px solid #cdd0c9; }
   .hub-intro { grid-template-columns: 1fr 1fr; gap: 5%; }.hub-image { height: 480px; }
@@ -418,7 +423,7 @@ fieldset legend { width: 100%; } fieldset label { font-size: 13px; }
 
 @media (max-width: 760px) {
   .container { width: min(calc(100% - 34px), var(--max)); }.section { padding: 74px 0; }
-  .announcement { justify-content: flex-start; padding: 8px 17px; }.announcement p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.announcement button { display: none; }
+  .announcement { justify-content: flex-start; padding: 8px 17px; }.announcement p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }.announcement button, .announcement a { display: none; }
   .header { height: 70px; }.nav-wrap { gap: 8px; }.nav-wrap > .action { display: none; }.brand small { display: none; }
   .hero { padding: 32px 0 70px; min-height: auto; }.hero-grid { display: flex; flex-direction: column; }.hero-copy { padding: 0; }
   .location-tag { margin-bottom: 24px; font-size: 10px; }.hero h1 { font-size: clamp(42px, 13vw, 57px); }.hero-copy > p { font-size: 16px; }
