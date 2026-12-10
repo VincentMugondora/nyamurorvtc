@@ -304,7 +304,7 @@ function InnovationHub({ compact = false }: { compact?: boolean }) {
 function Footer() {
   return <footer className="footer">
     <div className="container footer-grid">
-      <div className="footer-lead"><Brand light /><p>Practical vocational learning for learners in Nyamururo, Gokwe North and surrounding communities.</p><p className="footer-contact"><a href="mailto:nyamurorovtc2025@gmail.com">nyamurorovtc2025@gmail.com</a><br /><a href="tel:+263776347715">+263 77 634 7715</a> · <a href="tel:+263773806274">+263 77 380 6274</a></p></div>
+      <div className="footer-lead"><Brand light /><p>Nyamururo Vocational Training Centre (Nyamuroro VTC) — practical vocational training and short courses in Gokwe North, Nembudziya, Zimbabwe.</p><p className="footer-contact"><a href="mailto:nyamurorovtc2025@gmail.com">nyamurorovtc2025@gmail.com</a><br /><a href="tel:+263776347715">+263 77 634 7715</a> · <a href="tel:+263773806274">+263 77 380 6274</a></p></div>
       <div><h3>Explore</h3>{navItems.slice(1, 5).map((n) => <a key={n.page} href={pageToPath(n.page)} onClick={handleNavClick(n.page)}>{n.label}</a>)}</div>
       <div><h3>Information</h3><a href={pageToPath("admissions")} onClick={handleNavClick("admissions")}>How to apply</a><a href={pageToPath("news")} onClick={handleNavClick("news")}>Announcements</a><a href={pageToPath("gallery")} onClick={handleNavClick("gallery")}>Gallery</a><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Contact</a></div>
       <div><h3>Location</h3><p>Nyamururo, Gokwe North<br />Nembudziya<br />Zimbabwe</p></div>
@@ -327,19 +327,19 @@ function Home() {
     <section className="hero">
       <div className="container hero-grid">
         <div className="hero-copy">
-          <div className="location-tag"><Icon name="map" size={16} /> Nyamururo VTC · Gokwe, Zimbabwe</div>
+          <div className="location-tag"><Icon name="map" size={16} /> Nyamururo VTC (Nyamuroro) · Gokwe North, Zimbabwe</div>
           <h1>Build Skills.<br /><em>Shape Your Future.</em></h1>
-          <p>Discover practical vocational training that helps you develop valuable skills, explore new opportunities and contribute to your community.</p>
+          <p>Practical vocational training at Nyamururo Vocational Training Centre in Gokwe North, Zimbabwe—offering 1-year VTC programmes, flexible short courses, and digital skills through the ICT Innovation Hub.</p>
           <div className="button-row"><Action page="courses">Explore our courses</Action><Action page="admissions" variant="text">How to apply</Action></div>
           <div className="hero-note"><span>01</span><p>Practical skills.<br />Real opportunities.<br />A stronger future.</p></div>
         </div>
-        <div className="hero-visual"><Image src={photos.weldingTrusses} alt="Nyamururo VTC trainees assembling structural steel roof trusses on campus" priority /><div className="photo-credit">Nyamururo VTC · Gokwe, Zimbabwe</div><div className="hero-stamp"><strong>Learn</strong><span>by doing</span></div></div>
+        <div className="hero-visual"><Image src={photos.weldingTrusses} alt="Nyamururo VTC trainees assembling structural steel roof trusses on campus" priority /><div className="photo-credit">Nyamururo VTC · Gokwe North, Zimbabwe</div><div className="hero-stamp"><strong>Learn</strong><span>by doing</span></div></div>
       </div>
     </section>
 
     <section className="section intro-section"><div className="container split-grid">
       <div className="image-frame intro-image"><Image src={photos.mechanicsWorkshop} alt="Motor Mechanics trainees and instructor inspecting transmission components in the Nyamururo VTC workshop" /><span>Nyamururo VTC · Motor Mechanics workshop</span></div>
-      <div className="intro-copy"><SectionHeading label="Who we are" title="Skills That Open Doors." /><p className="lead">Nyamururo Vocational Training Centre serves learners in the Gokwe North community through practical, skills-focused education.</p><p>Vocational learning can build technical competence, self-reliance and confidence—helping learners explore pathways into work, further learning or entrepreneurship.</p><Action page="about" variant="text">Learn more about us</Action></div>
+      <div className="intro-copy"><SectionHeading label="Who we are" title="Skills That Open Doors." /><p className="lead">Nyamururo Vocational Training Centre (also known as Nyamuroro VTC) serves learners across Gokwe North, Nembudziya, Midlands and Zimbabwe through practical, skills-focused education.</p><p>Vocational learning builds technical competence, self-reliance and confidence—helping learners explore pathways into work, further learning or entrepreneurship.</p><Action page="about" variant="text">Learn more about us</Action></div>
     </div></section>
 
     <section className="section courses-section"><div className="container">
@@ -396,8 +396,8 @@ function PageHero({ label, title, copy, image, imageAlt = "" }: { label: string;
 }
 
 function About() {
-  return <main><PageHero label="About Nyamururo VTC" title="Practical education, rooted in community." copy="A vocational training centre serving learners in Nyamururo, Gokwe and surrounding communities." image={photos.buildingStructure} imageAlt="Completed brick structure constructed by Building trainees at Nyamururo VTC" />
-    <section className="section"><div className="container content-grid"><SectionHeading label="Our purpose" title="Creating pathways through practical learning." /><div><p className="lead">Nyamururo VTC provides a setting where learners can develop useful technical skills through guided, practical education.</p><p>The centre’s official history, mission and vision are awaiting approved wording. This website intentionally avoids making claims that have not been verified.</p></div></div></section>
+  return <main><PageHero label="About Nyamururo VTC" title="Practical education, rooted in community." copy="A public vocational training centre (VTC) serving learners in Nyamururo, Gokwe North, Nembudziya and across Zimbabwe." image={photos.buildingStructure} imageAlt="Completed brick structure constructed by Building trainees at Nyamururo VTC" />
+    <section className="section"><div className="container content-grid"><SectionHeading label="Our purpose" title="Creating pathways through practical learning." /><div><p className="lead">Nyamururo VTC (also known as Nyamuroro Vocational Training Centre) provides a hands-on setting where learners develop useful technical skills through guided, practical education.</p><p>The centre’s official history, mission and vision are awaiting approved wording. This website intentionally avoids making claims that have not been verified.</p></div></div></section>
     <section className="section soft-section"><div className="container three-grid"><InfoBlock number="01" title="Training philosophy" text="Learning by doing, practising techniques and building confidence through purposeful work." /><InfoBlock number="02" title="Learning environment" text="A practical setting designed around instruction, workshops, tools, teamwork and safe practice." /><InfoBlock number="03" title="Community contribution" text="Skills education can help people participate in local enterprise and strengthen their communities." /></div></section>
     <section className="section"><div className="container split-grid"><div className="image-frame"><Image src={photos.carpentrySaw} alt="Carpentry trainee working at a table saw in the Nyamururo VTC workshop" /></div><div><SectionHeading label="Our approach" title="Capability built one project at a time." /><p className="lead">Practical education brings knowledge and application together.</p><p>At Nyamururo VTC, the goal is to create an environment where learners can understand a technique, practise it with care and see tangible progress in their work.</p><Action page="courses" variant="text">Explore available courses</Action></div></div></section><ClosingCTA /></main>;
 }
@@ -418,7 +418,7 @@ function Courses() {
     window.sessionStorage.setItem("selectedCourse", course.title);
     window.setTimeout(() => document.getElementById("course-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   };
-  return <main><PageHero label="Courses & programmes" title="Build a skill. Create your next opportunity." copy="Explore all seven confirmed vocational programmes as one-year programmes or flexible short courses, plus new digital pathways through the ICT Innovation Hub." />
+  return <main><PageHero label="Courses & programmes" title="Build a skill. Create your next opportunity." copy="Explore all seven confirmed VTC programmes in Gokwe North, Zimbabwe—available as one-year boarding or day programmes and 1, 3 or 6-month short courses—plus digital pathways through the ICT Innovation Hub." />
     <section className="section"><div className="container">
       <div className="filter-bar"><label><Icon name="search" /><span className="sr-only">Search courses</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search courses" /></label>
         <div className="filter-pills">{categories.map((f) => <button className={filter === f ? "active" : ""} onClick={() => setFilter(f)} key={f}>{f}</button>)}</div>
@@ -443,7 +443,7 @@ function Admissions() {
     ["What are the course fees?", "Boarding students pay $390 per term, and day students pay $140 per term. For short courses (1, 3 or 6 months), fees depend on how long the course will take—contact the centre for exact short-course fees."],
     ["Does this form secure a place?", "Submitting this form sends your application directly to the Nyamururo VTC admissions team (nyamurorovtc2025@gmail.com), who will contact you with official registration steps and confirmation."],
   ];
-  return <main><PageHero label="Admissions" title="Your practical journey begins with a clear next step." copy="Choose your programme, review the available information and begin your application journey." />
+  return <main><PageHero label="Admissions" title="Your practical journey begins with a clear next step." copy="Apply for the January 2027 VTC intake at Nyamururo Vocational Training Centre (Nyamuroro VTC) in Gokwe North, Zimbabwe—boarding ($390/term), day ($140/term), and short-course options available." />
     <section className="admissions-options"><div className="container"><span className="eyebrow">Learning opportunities</span><div className="admission-choice-grid"><article><span>01</span><h2>Seven vocational programmes</h2><p>Choose a one-year programme or a focused short course lasting one month, three months or six months.</p><Action page="courses" variant="text">Browse vocational courses</Action></article><article className="digital-choice"><span>02 · New</span><h2>ICT Innovation Hub</h2><p>Choose a one-year digital pathway in software development, product design or digital marketing.</p><Action page="courses" variant="text">Explore the Innovation Hub</Action></article></div></div></section>
     <section className="section"><div className="container content-grid"><SectionHeading label="How to apply" title="A simple four-step process." /><div className="vertical-process">{["Explore the available programmes", "Review confirmed entry requirements", "Request the official application form and instructions", "Submit your application as directed by the centre"].map((s, i) => <div key={s}><span>{i + 1}</span><p>{s}</p></div>)}</div></div></section>
     <section className="section soft-section" id="application-form"><div className="container form-layout"><div><SectionHeading label="Apply" title="Start your application." copy="Select a programme and share your details, or visit the centre in person to drop off your application." /><div className="notice">Submissions go directly to <strong>nyamurorovtc2025@gmail.com</strong>. You can also drop off applications in person at Nyamururo VTC or call +263 77 634 7715 / +263 77 380 6274 Monday to Friday, 07:45 – 16:00.</div></div><ApplicationForm /></div></section>
