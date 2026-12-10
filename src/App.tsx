@@ -5,7 +5,7 @@ import { Page, RoutePage, applyPageSeo } from "./seo";
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
 
 const photos = {
-  hospitality: "/images/departments/hospitality-cooking-2.jpg",
+  hospitality: "/images/departments/hospitality-cooking-2.webp",
   hospitalityCooking: "/images/departments/hospitality-cooking-1.jpg",
   hospitalityPrep: "/images/departments/hospitality-prep-vegetables.jpg",
   sewing: "https://images.unsplash.com/photo-1791511241332-a712092ecfe1?auto=format&fit=crop&w=1400&q=82",
@@ -16,15 +16,15 @@ const photos = {
   marketing: "/images/ict-hub/hub-collaboration.jpg",
   buildingTank: "/images/departments/building-masonry-tank.jpg",
   buildingStructure: "/images/departments/building-brick-structure.jpg",
-  buildingHouse: "/images/departments/building-block-house.jpg",
-  carpentryCabinet: "/images/departments/carpentry-cabinet-finishing.jpg",
+  buildingHouse: "/images/departments/building-block-house.webp",
+  carpentryCabinet: "/images/departments/carpentry-cabinet-finishing.webp",
   carpentrySaw: "/images/departments/carpentry-table-saw.jpg",
   carpentryShelf: "/images/departments/carpentry-shelf-workshop.jpg",
   carpentryBed: "/images/departments/carpentry-wooden-bed.jpg",
   carpentryCeiling: "/images/departments/carpentry-ceiling-trusses.jpg",
-  mechanicsWorkshop: "/images/departments/motor-mechanics-workshop.jpg",
+  mechanicsWorkshop: "/images/departments/motor-mechanics-workshop.webp",
   metalWorkbench: "/images/departments/metal-fabrication-workbench.jpg",
-  weldingTrusses: "/images/departments/welding-steel-trusses.jpg",
+  weldingTrusses: "/images/departments/welding-steel-trusses.webp",
   weldingSteelPrep: "/images/departments/welding-steel-prep.jpg",
   weldingYardFabrication: "/images/departments/welding-yard-fabrication.jpg",
   weldingArcSpark: "/images/departments/welding-arc-spark.jpg",
@@ -243,7 +243,7 @@ function Header({ page }: { page: RoutePage }) {
         <button className="menu-button" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" size={26} /></button>
       </div>
     </header>
-    <div className={`mobile-drawer ${open ? "open" : ""}`} aria-hidden={!open}>
+    <div className={`mobile-drawer ${open ? "open" : ""}`} aria-hidden={!open} inert={!open}>
       <div className="drawer-top"><Brand /><button className="icon-button" onClick={() => setOpen(false)} aria-label="Close menu"><Icon name="close" size={26} /></button></div>
       <nav aria-label="Mobile navigation">{navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} onClick={handleNavClick(item.page, () => setOpen(false))}>{item.label}<Icon name="arrow" /></a>)}</nav>
       <Action page="admissions" onClick={() => setOpen(false)}>Start an application</Action>
@@ -384,7 +384,7 @@ function Home() {
 }
 
 function NewsCard({ item }: { item: typeof news[number] }) {
-  return <article className="news-card"><Image src={item.image} alt={item.imageAlt} /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><a className="text-link" href={pageToPath("news")} onClick={handleNavClick("news")}>Read more <Icon name="arrow" size={16} /></a></article>;
+  return <article className="news-card"><Image src={item.image} alt={item.imageAlt} /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><a className="text-link" href={pageToPath("news")} onClick={handleNavClick("news")}>Read full announcement <Icon name="arrow" size={16} /></a></article>;
 }
 
 function ClosingCTA() {
