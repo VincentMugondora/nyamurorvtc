@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://nyamurorovtc.co.zw/sitemap.xml
+Sitemap: https://www.nyamurorovtc.co.zw/sitemap.xml

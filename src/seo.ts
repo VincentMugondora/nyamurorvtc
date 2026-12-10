@@ -1,7 +1,7 @@
 export type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
 export type RoutePage = Page | "not-found";
 
-export const SITE_URL = "https://nyamurorovtc.co.zw";
+export const SITE_URL = "https://www.nyamurorovtc.co.zw";
 
 type PageSeo = {
   title: string;
