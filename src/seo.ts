@@ -1,4 +1,5 @@
 export type Page = "home" | "about" | "courses" | "admissions" | "student-life" | "news" | "gallery" | "contact";
+export type RoutePage = Page | "not-found";
 
 export const SITE_URL = "https://nyamurorovtc.co.zw";
 
@@ -97,12 +98,24 @@ function setCanonical(url: string) {
   link.setAttribute("href", url);
 }
 
-export function applyPageSeo(page: Page) {
+export function applyPageSeo(page: RoutePage) {
+  if (page === "not-found") {
+    document.title = "Page Not Found | Nyamururo Vocational Training Centre";
+    setMetaTag("name", "robots", "noindex, follow");
+    setMetaTag(
+      "name",
+      "description",
+      "The requested page could not be found on Nyamururo Vocational Training Centre. Explore our vocational courses, admissions, news, or contact us.",
+    );
+    return;
+  }
+
   const seo = PAGE_SEO[page];
   const canonicalUrl = `${SITE_URL}${seo.path}`;
 
   document.title = seo.title;
   setCanonical(canonicalUrl);
+  setMetaTag("name", "robots", "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1");
   setMetaTag("name", "description", seo.description);
 
   setMetaTag("property", "og:title", seo.title);

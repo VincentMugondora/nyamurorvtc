@@ -1,6 +1,6 @@
 import { FormEvent, MouseEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { ALLOWED_UPLOAD_TYPES, Enquiry, MAX_UPLOAD_BYTES, RetryableError, flushQueue, postEnquiry, postWithFiles, queueEnquiry, sendDirect } from "./submissions";
-import { Page, applyPageSeo } from "./seo";
+import { Page, RoutePage, applyPageSeo } from "./seo";
 
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
 
@@ -140,22 +140,6 @@ const news = [
     image: photos.carpentryShelf,
     imageAlt: "Carpentry and Joinery trainee beside a completed wooden shelf at Nyamururo VTC",
   },
-  {
-    category: "Training",
-    date: "Sample content",
-    title: "Stories from practical learning",
-    summary: "A space for verified updates about student projects, workshops and skills development activities.",
-    image: photos.buildingTank,
-    imageAlt: "Building trainees constructing brick masonry walls and timber formwork at Nyamururo VTC",
-  },
-  {
-    category: "Community",
-    date: "Sample content",
-    title: "Connecting skills and community",
-    summary: "Future stories can highlight approved community activities and partnerships supported by the centre.",
-    image: photos.weldingYardFabrication,
-    imageAlt: "Metal Fabrication and Welding trainees preparing steel sections in the Nyamururo VTC yard",
-  },
 ];
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -184,7 +168,7 @@ function pageToPath(page: Page): string {
   return page === "home" ? `${BASE_PATH}/` : `${BASE_PATH}/${page}`;
 }
 
-function getPageFromLocation(): Page {
+function getPageFromLocation(): RoutePage {
   const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase() as Page;
   if (VALID_PAGES.includes(hash)) {
     const cleanPath = pageToPath(hash);
@@ -196,8 +180,9 @@ function getPageFromLocation(): Page {
   const relPath = BASE_PATH && window.location.pathname.startsWith(BASE_PATH)
     ? window.location.pathname.slice(BASE_PATH.length)
     : window.location.pathname;
-  const slug = relPath.replace(/^\/+|\/+$/g, "").toLowerCase() as Page;
-  return VALID_PAGES.includes(slug) ? slug : "home";
+  const slug = relPath.replace(/^\/+|\/+$/g, "").toLowerCase();
+  if (!slug || slug === "index.html") return "home";
+  return VALID_PAGES.includes(slug as Page) ? (slug as Page) : "not-found";
 }
 
 function goTo(page: Page) {
@@ -244,7 +229,7 @@ function Brand({ light = false }: { light?: boolean }) {
   </a>;
 }
 
-function Header({ page }: { page: Page }) {
+function Header({ page }: { page: RoutePage }) {
   const [open, setOpen] = useState(false);
   return <>
     <div className="announcement"><span>Institutional notice</span><p>Contact the centre directly for verified admissions and intake information.</p><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Enquire <Icon name="arrow" size={14} /></a></div>
@@ -625,7 +610,7 @@ function StudentLife() {
 
 function News() {
   const [category, setCategory] = useState("All");
-  const categories = ["All", "News", "Events", "Training", "Community"];
+  const categories = ["All", "News", "Events"];
   const shown = category === "All" ? news : news.filter((n) => n.category === category);
   return <main><PageHero label="News & events" title="Stories, notices and centre updates." copy="A clear editorial space for verified announcements and approved stories from Nyamururo VTC." />
     <section className="section soft-section"><div className="container">
@@ -648,7 +633,7 @@ function News() {
         </div>
       </div>
     </div></section>
-    <section className="section"><div className="container"><div className="filter-pills news-filters">{categories.map((c) => <button key={c} className={category === c ? "active" : ""} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="news-grid">{shown.map((item) => <NewsCard item={item} key={item.title} />)}</div><div className="notice below">Official news and January 2027 intake notices are shown alongside sample placeholder stories where marked.</div></div></section>
+    <section className="section"><div className="container"><div className="filter-pills news-filters">{categories.map((c) => <button key={c} className={category === c ? "active" : ""} onClick={() => setCategory(c)}>{c}</button>)}</div><div className="news-grid">{shown.map((item) => <NewsCard item={item} key={item.title} />)}</div><div className="notice below">Official announcements and January 2027 intake notices from Nyamururo Vocational Training Centre.</div></div></section>
   </main>;
 }
 
@@ -710,10 +695,24 @@ function Contact() {
   </main>;
 }
 
-function IntakeFloatingNotice({ page }: { page: Page }) {
+function NotFound() {
+  return <main>
+    <PageHero label="404 · Page not found" title="We couldn&apos;t find that page." copy="The link you followed may be outdated or mistyped. Use the links below to explore Nyamururo Vocational Training Centre." />
+    <section className="section"><div className="container">
+      <div className="button-row">
+        <Action page="home">Back to home</Action>
+        <Action page="courses" variant="outline">Explore courses</Action>
+        <Action page="admissions" variant="text">Admissions</Action>
+        <Action page="contact" variant="text">Contact us</Action>
+      </div>
+    </div></section>
+  </main>;
+}
+
+function IntakeFloatingNotice({ page }: { page: RoutePage }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    if (page === "admissions") {
+    if (page === "admissions" || page === "not-found") {
       setVisible(false);
       return;
     }
@@ -725,7 +724,7 @@ function IntakeFloatingNotice({ page }: { page: Page }) {
     }, delay);
     return () => window.clearTimeout(timer);
   }, [visible, page]);
-  if (!visible || page === "admissions") return null;
+  if (!visible || page === "admissions" || page === "not-found") return null;
   return <aside className="intake-toast" aria-label="January 2027 Intake announcement">
     <button className="intake-toast-close" onClick={() => setVisible(false)} aria-label="Dismiss intake notice"><Icon name="close" size={16} /></button>
     <span className="intake-toast-badge">January 2027 Intake</span>
@@ -739,7 +738,7 @@ function IntakeFloatingNotice({ page }: { page: Page }) {
 }
 
 function App() {
-  const [page, setPage] = useState<Page>(getPageFromLocation);
+  const [page, setPage] = useState<RoutePage>(getPageFromLocation);
   useEffect(() => {
     const update = () => setPage(getPageFromLocation());
     window.addEventListener("popstate", update);
@@ -752,9 +751,10 @@ function App() {
   useEffect(() => {
     applyPageSeo(page);
   }, [page]);
-  const pages: Record<Page, ReactNode> = {
+  const pages: Record<RoutePage, ReactNode> = {
     home: <Home />, about: <About />, courses: <Courses />, admissions: <Admissions />,
     "student-life": <StudentLife />, news: <News />, gallery: <Gallery />, contact: <Contact />,
+    "not-found": <NotFound />,
   };
   return <><Header page={page} />{pages[page]}<Footer /><IntakeFloatingNotice page={page} /></>;
 }
