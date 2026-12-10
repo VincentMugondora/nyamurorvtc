@@ -1,7 +1,13 @@
 {
-  "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/courses", "destination": "/courses/index.html" },
+    { "source": "/admissions", "destination": "/admissions/index.html" },
+    { "source": "/student-life", "destination": "/student-life/index.html" },
+    { "source": "/news", "destination": "/news/index.html" },
+    { "source": "/gallery", "destination": "/gallery/index.html" },
+    { "source": "/contact", "destination": "/contact/index.html" },
     {
       "source": "/((?!api/|assets/|images/|.*\\..*).*)",
       "destination": "/index.html"
