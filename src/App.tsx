@@ -1,6 +1,7 @@
-import { FormEvent, MouseEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { CSSProperties, FormEvent, MouseEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { ALLOWED_UPLOAD_TYPES, Enquiry, MAX_UPLOAD_BYTES, RetryableError, flushQueue, postEnquiry, postWithFiles, queueEnquiry, sendDirect } from "./submissions";
 import { Page, RoutePage, applyPageSeo } from "./seo";
+import { WaveCanvas, WaveText, useScrollReveal } from "./motion";
 
 type IconName = "arrow" | "menu" | "close" | "map" | "phone" | "mail" | "tool" | "growth" | "people" | "briefcase" | "search" | "calendar" | "chevron";
 
@@ -187,11 +188,19 @@ function getPageFromLocation(): RoutePage {
 
 function goTo(page: Page) {
   const target = pageToPath(page);
-  if (window.location.pathname !== target || window.location.hash) {
-    window.history.pushState({}, "", target);
-    window.dispatchEvent(new PopStateEvent("popstate"));
+  const navigate = () => {
+    if (window.location.pathname !== target || window.location.hash) {
+      window.history.pushState({}, "", target);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
+  if (doc.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    doc.startViewTransition(navigate);
+  } else {
+    navigate();
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function handleNavClick(page: Page, after?: () => void) {
@@ -204,10 +213,11 @@ function handleNavClick(page: Page, after?: () => void) {
 }
 
 function Action({ children, page, variant = "primary", onClick }: { children: ReactNode; page?: Page; variant?: "primary" | "light" | "outline" | "text"; onClick?: () => void }) {
+  const content = typeof children === "string" ? <WaveText text={children} /> : children;
   if (page) {
-    return <a className={`action action-${variant}`} href={pageToPath(page)} onClick={handleNavClick(page, onClick)}>{children}<Icon name="arrow" size={17} /></a>;
+    return <a className={`action action-${variant}`} href={pageToPath(page)} onClick={handleNavClick(page, onClick)}>{content}<Icon name="arrow" size={17} /></a>;
   }
-  return <button className={`action action-${variant}`} onClick={() => onClick?.()}>{children}<Icon name="arrow" size={17} /></button>;
+  return <button className={`action action-${variant}`} onClick={() => onClick?.()}>{content}<Icon name="arrow" size={17} /></button>;
 }
 
 function openCourse(courseTitle: string) {
@@ -232,12 +242,12 @@ function Brand({ light = false }: { light?: boolean }) {
 function Header({ page }: { page: RoutePage }) {
   const [open, setOpen] = useState(false);
   return <>
-    <div className="announcement"><span>Institutional notice</span><p>Contact the centre directly for verified admissions and intake information.</p><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Enquire <Icon name="arrow" size={14} /></a></div>
+    <div className="announcement"><span>Institutional notice</span><p>Contact the centre directly for verified admissions and intake information.</p><a href={pageToPath("contact")} onClick={handleNavClick("contact")}><WaveText text="Enquire" /> <Icon name="arrow" size={14} /></a></div>
     <header className="header">
       <div className="container nav-wrap">
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
-          {navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} className={page === item.page ? "active" : ""} aria-current={page === item.page ? "page" : undefined} onClick={handleNavClick(item.page)}>{item.label}</a>)}
+          {navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} className={page === item.page ? "active" : ""} aria-current={page === item.page ? "page" : undefined} onClick={handleNavClick(item.page)}><WaveText text={item.label} /></a>)}
         </nav>
         <Action page="admissions">Apply now</Action>
         <button className="menu-button" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="menu" size={26} /></button>
@@ -245,7 +255,7 @@ function Header({ page }: { page: RoutePage }) {
     </header>
     <div className={`mobile-drawer ${open ? "open" : ""}`} aria-hidden={!open} inert={!open}>
       <div className="drawer-top"><Brand /><button className="icon-button" onClick={() => setOpen(false)} aria-label="Close menu"><Icon name="close" size={26} /></button></div>
-      <nav aria-label="Mobile navigation">{navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} onClick={handleNavClick(item.page, () => setOpen(false))}>{item.label}<Icon name="arrow" /></a>)}</nav>
+      <nav aria-label="Mobile navigation">{navItems.map((item) => <a key={item.page} href={pageToPath(item.page)} onClick={handleNavClick(item.page, () => setOpen(false))}><WaveText text={item.label} /><Icon name="arrow" /></a>)}</nav>
       <Action page="admissions" onClick={() => setOpen(false)}>Start an application</Action>
     </div>
     {open && <button className="drawer-overlay" aria-label="Close menu" onClick={() => setOpen(false)} />}
@@ -253,9 +263,9 @@ function Header({ page }: { page: RoutePage }) {
 }
 
 function SectionHeading({ label, title, copy, centered = false }: { label?: string; title: string; copy?: string; centered?: boolean }) {
-  return <div className={`section-heading ${centered ? "centered" : ""}`}>
+  return <div className={`section-heading ${centered ? "centered" : ""}`} data-reveal="">
     {label && <span className="eyebrow">{label}</span>}
-    <h2>{title}</h2>
+    <h2 className="wave-trigger">{title}</h2>
     {copy && <p>{copy}</p>}
   </div>;
 }
@@ -264,15 +274,15 @@ function Image({ src, alt, className = "", priority = false }: { src: string; al
   return <img className={className} src={src} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding={priority ? "sync" : "async"} />;
 }
 
-function CourseCard({ course, onSelect }: { course: (typeof courses)[number] & { imageAlt?: string }; onSelect?: () => void }) {
-  return <article className="course-card">
+function CourseCard({ course, onSelect, index = 0 }: { course: (typeof courses)[number] & { imageAlt?: string }; onSelect?: () => void; index?: number }) {
+  return <article className="course-card" data-reveal="" style={{ "--reveal-delay": `${(index % 4) * 0.08}s` } as CSSProperties}>
     <div className="course-image"><Image src={course.image} alt={course.imageAlt ?? `Representative photography for the ${course.title} programme`} /><span>{course.status}</span></div>
     <div className="course-body"><p className="course-category">{course.category}</p><h3>{course.title}</h3><p>{course.description}</p>
       <div className="course-formats"><span>1-year programme</span><span>1, 3 or 6-month short courses</span></div>
       {onSelect ? (
-        <button className="text-link" onClick={onSelect}>Open course <Icon name="arrow" size={16} /></button>
+        <button className="text-link" onClick={onSelect}><WaveText text="Open course" /> <Icon name="arrow" size={16} /></button>
       ) : (
-        <a className="text-link" href={pageToPath("courses")} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openCourse(course.title); }}>Open course <Icon name="arrow" size={16} /></a>
+        <a className="text-link" href={pageToPath("courses")} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); openCourse(course.title); }}><WaveText text="Open course" /> <Icon name="arrow" size={16} /></a>
       )}
     </div>
   </article>;
@@ -282,19 +292,19 @@ function InnovationHub({ compact = false }: { compact?: boolean }) {
   return <section className={`innovation-hub ${compact ? "compact" : ""}`}>
     <div className="container">
       <div className="hub-intro">
-        <div className="hub-copy">
+        <div className="hub-copy" data-reveal="">
           <span className="hub-kicker"><i /> The ICT Innovation Hub</span>
-          <h2>Build for the<br /><em>Digital Future.</em></h2>
+          <h2 className="wave-trigger">Build for the<br /><em>Digital Future.</em></h2>
           <p>Nyamururo VTC is expanding access to digital skills through a new ICT programme delivered by Uncommon in partnership with UNDP, the Ministry of Youth, the Ministry of ICT, and the Ministry of Skills and Development.</p>
           <p>The programme introduces learners to digital careers through software development, product design and digital marketing.</p>
           <div className="hub-facts"><div className="hub-date"><span>Launch milestone</span><strong>Officially opened 1 October 2026</strong></div><div className="hub-date"><span>Programme duration</span><strong>One year</strong></div></div>
         </div>
-        <div className="hub-image"><Image src={photos.ict} alt="Learners working on laptops inside the Nyamururo VTC ICT Innovation Hub" /><span>Nyamururo VTC · ICT Innovation Hub</span></div>
+        <div className="hub-image" data-reveal="" style={{ "--reveal-delay": "0.14s" } as CSSProperties}><Image src={photos.ict} alt="Learners working on laptops inside the Nyamururo VTC ICT Innovation Hub" /><span>Nyamururo VTC · ICT Innovation Hub</span></div>
       </div>
       <div className="pathway-grid">
-        {digitalPathways.map((pathway, index) => <article className="pathway-card" key={pathway.title}>
+        {digitalPathways.map((pathway, index) => <article className="pathway-card" key={pathway.title} data-reveal="" style={{ "--reveal-delay": `${index * 0.1}s` } as CSSProperties}>
           <div className="pathway-image"><Image src={pathway.image} alt={`Learner representing the ${pathway.title} pathway`} /><span>0{index + 1}</span></div>
-          <div><p>{pathway.title} · One year</p><h3>{pathway.headline}</h3><p>{pathway.description}</p><a className="hub-link" href={pageToPath("courses")} onClick={handleNavClick("courses")}>Explore {pathway.title} <Icon name="arrow" size={16} /></a></div>
+          <div><p>{pathway.title} · One year</p><h3>{pathway.headline}</h3><p>{pathway.description}</p><a className="hub-link" href={pageToPath("courses")} onClick={handleNavClick("courses")}><WaveText text={`Explore ${pathway.title}`} /> <Icon name="arrow" size={16} /></a></div>
         </article>)}
       </div>
     </div>
@@ -305,8 +315,8 @@ function Footer() {
   return <footer className="footer">
     <div className="container footer-grid">
       <div className="footer-lead"><Brand light /><p>Nyamururo Vocational Training Centre (Nyamuroro VTC) — practical vocational training and short courses in Gokwe North, Nembudziya, Zimbabwe.</p><p className="footer-contact"><a href="mailto:nyamurorovtc2025@gmail.com">nyamurorovtc2025@gmail.com</a><br /><a href="tel:+263776347715">+263 77 634 7715</a> · <a href="tel:+263773806274">+263 77 380 6274</a></p></div>
-      <div><h3>Explore</h3>{navItems.slice(1, 5).map((n) => <a key={n.page} href={pageToPath(n.page)} onClick={handleNavClick(n.page)}>{n.label}</a>)}</div>
-      <div><h3>Information</h3><a href={pageToPath("admissions")} onClick={handleNavClick("admissions")}>How to apply</a><a href={pageToPath("news")} onClick={handleNavClick("news")}>Announcements</a><a href={pageToPath("gallery")} onClick={handleNavClick("gallery")}>Gallery</a><a href={pageToPath("contact")} onClick={handleNavClick("contact")}>Contact</a></div>
+      <div><h3>Explore</h3>{navItems.slice(1, 5).map((n) => <a key={n.page} href={pageToPath(n.page)} onClick={handleNavClick(n.page)}><WaveText text={n.label} /></a>)}</div>
+      <div><h3>Information</h3><a href={pageToPath("admissions")} onClick={handleNavClick("admissions")}><WaveText text="How to apply" /></a><a href={pageToPath("news")} onClick={handleNavClick("news")}><WaveText text="Announcements" /></a><a href={pageToPath("gallery")} onClick={handleNavClick("gallery")}><WaveText text="Gallery" /></a><a href={pageToPath("contact")} onClick={handleNavClick("contact")}><WaveText text="Contact" /></a></div>
       <div><h3>Location</h3><p>Nyamururo, Gokwe North<br />Nembudziya<br />Zimbabwe</p></div>
     </div>
     <div className="container footer-bottom">
@@ -328,7 +338,10 @@ function Home() {
       <div className="container hero-grid">
         <div className="hero-copy">
           <div className="location-tag"><Icon name="map" size={16} /> Nyamururo VTC (Nyamuroro) · Gokwe North, Zimbabwe</div>
-          <h1>Build Skills.<br /><em>Shape Your Future.</em></h1>
+          <h1 className="wave-trigger">
+            <span className="reveal-line"><span style={{ "--line-delay": "0.05s" } as CSSProperties}>Build Skills.</span></span>
+            <span className="reveal-line"><span style={{ "--line-delay": "0.18s" } as CSSProperties}><em>Shape Your Future.</em></span></span>
+          </h1>
           <p>Practical vocational training at Nyamururo Vocational Training Centre in Gokwe North, Zimbabwe—offering 1-year VTC programmes, flexible short courses, and digital skills through the ICT Innovation Hub.</p>
           <div className="button-row"><Action page="courses">Explore our courses</Action><Action page="admissions" variant="text">How to apply</Action></div>
           <div className="hero-note"><span>01</span><p>Practical skills.<br />Real opportunities.<br />A stronger future.</p></div>
@@ -338,25 +351,25 @@ function Home() {
     </section>
 
     <section className="section intro-section"><div className="container split-grid">
-      <div className="image-frame intro-image"><Image src={photos.mechanicsWorkshop} alt="Motor Mechanics trainees and instructor inspecting transmission components in the Nyamururo VTC workshop" /><span>Nyamururo VTC · Motor Mechanics workshop</span></div>
-      <div className="intro-copy"><SectionHeading label="Who we are" title="Skills That Open Doors." /><p className="lead">Nyamururo Vocational Training Centre (also known as Nyamuroro VTC) serves learners across Gokwe North, Nembudziya, Midlands and Zimbabwe through practical, skills-focused education.</p><p>Vocational learning builds technical competence, self-reliance and confidence—helping learners explore pathways into work, further learning or entrepreneurship.</p><Action page="about" variant="text">Learn more about us</Action></div>
+      <div className="image-frame intro-image" data-reveal=""><Image src={photos.mechanicsWorkshop} alt="Motor Mechanics trainees and instructor inspecting transmission components in the Nyamururo VTC workshop" /><span>Nyamururo VTC · Motor Mechanics workshop</span></div>
+      <div className="intro-copy" data-reveal="" style={{ "--reveal-delay": "0.12s" } as CSSProperties}><SectionHeading label="Who we are" title="Skills That Open Doors." /><p className="lead">Nyamururo Vocational Training Centre (also known as Nyamuroro VTC) serves learners across Gokwe North, Nembudziya, Midlands and Zimbabwe through practical, skills-focused education.</p><p>Vocational learning builds technical competence, self-reliance and confidence—helping learners explore pathways into work, further learning or entrepreneurship.</p><Action page="about" variant="text">Learn more about us</Action></div>
     </div></section>
 
     <section className="section courses-section"><div className="container">
       <div className="heading-row"><SectionHeading label="Explore your future" title="Find Your Path." copy="Start with a verified programme and discover where practical learning could take you." /><Action page="courses" variant="outline">Browse all courses</Action></div>
-      <div className="course-grid">{courses.slice(0, 3).map((course, i) => <CourseCard course={course} key={i} />)}</div>
+      <div className="course-grid">{courses.slice(0, 3).map((course, i) => <CourseCard course={course} index={i} key={course.title} />)}</div>
     </div></section>
 
     <InnovationHub compact />
 
     <section className="section benefits-section"><div className="container">
       <SectionHeading title="Learn by Doing. Prepare for What's Next." copy="An education grounded in practical experience, personal growth and community possibility." />
-      <div className="benefit-grid">{benefits.map(([icon, title, text], i) => <article key={title}><span className="benefit-number">0{i + 1}</span><Icon name={icon} size={28} /><h3>{title}</h3><p>{text}</p></article>)}</div>
+      <div className="benefit-grid">{benefits.map(([icon, title, text], i) => <article key={title} data-reveal="" style={{ "--reveal-delay": `${i * 0.09}s` } as CSSProperties}><span className="benefit-number">0{i + 1}</span><Icon name={icon} size={28} /><h3>{title}</h3><p>{text}</p></article>)}</div>
     </div></section>
 
     <section className="section action-gallery"><div className="container">
-      <div className="gallery-heading"><SectionHeading label="Practical learning in action" title="Turning Knowledge Into Practical Skills." /><p>Learning becomes meaningful when ideas are tested, techniques are practised and students can see the progress they have made.</p></div>
-      <div className="editorial-gallery">
+      <div className="gallery-heading"><SectionHeading label="Practical learning in action" title="Turning Knowledge Into Practical Skills." /><p data-reveal="" style={{ "--reveal-delay": "0.1s" } as CSSProperties}>Learning becomes meaningful when ideas are tested, techniques are practised and students can see the progress they have made.</p></div>
+      <div className="editorial-gallery" data-reveal="">
         <div className="gallery-main"><Image src={photos.weldingArcSpark} alt="Trainees arc welding steel channels on the Nyamururo VTC training grounds" /><span>Building skill through practice</span></div>
         <Image src={photos.buildingTank} alt="Building trainees constructing brick masonry walls and timber formwork" />
         <Image src={photos.carpentrySaw} alt="Carpentry trainee operating a table saw in the woodworking workshop" />
@@ -366,33 +379,33 @@ function Home() {
 
     <section className="section process-section"><div className="container">
       <div className="heading-row"><SectionHeading label="Admissions" title="Your Journey Starts Here." /><Action page="admissions">Start your application</Action></div>
-      <div className="process-grid">{["Explore available courses", "Check entry requirements", "Contact the admissions office or obtain the official form", "Submit your application following the centre’s instructions"].map((item, i) => <article key={item}><span>{String(i + 1).padStart(2, "0")}</span><h3>{item}</h3></article>)}</div>
+      <div className="process-grid">{["Explore available courses", "Check entry requirements", "Contact the admissions office or obtain the official form", "Submit your application following the centre’s instructions"].map((item, i) => <article key={item} data-reveal="wipe" style={{ "--reveal-delay": `${i * 0.11}s` } as CSSProperties}><span>{String(i + 1).padStart(2, "0")}</span><h3>{item}</h3></article>)}</div>
     </div></section>
 
     <section className="section student-section"><div className="container student-grid">
-      <div><SectionHeading label="Student life" title="More Than a Classroom." /><p className="lead">Training is also about collaborating, taking pride in a project and learning alongside others.</p><p>Explore a future space for approved stories from workshops, student projects, campus activities and graduation moments.</p><Action page="student-life" variant="text">Discover student life</Action></div>
-      <div className="student-images"><Image src={photos.carpentryCabinet} alt="Carpentry trainees finishing a custom wooden counter together" /><Image src={photos.weldingSteelPrep} alt="Welding and metal fabrication trainees preparing steel channels on campus" /></div>
+      <div data-reveal=""><SectionHeading label="Student life" title="More Than a Classroom." /><p className="lead">Training is also about collaborating, taking pride in a project and learning alongside others.</p><p>Explore a future space for approved stories from workshops, student projects, campus activities and graduation moments.</p><Action page="student-life" variant="text">Discover student life</Action></div>
+      <div className="student-images" data-reveal="" style={{ "--reveal-delay": "0.14s" } as CSSProperties}><Image src={photos.carpentryCabinet} alt="Carpentry trainees finishing a custom wooden counter together" /><Image src={photos.weldingSteelPrep} alt="Welding and metal fabrication trainees preparing steel channels on campus" /></div>
     </div></section>
 
     <section className="section news-section"><div className="container">
       <div className="heading-row"><SectionHeading label="News & announcements" title="What's Happening at Nyamururo." /><Action page="news" variant="outline">View all news</Action></div>
-      <div className="news-grid">{news.map((item) => <NewsCard item={item} key={item.title} />)}</div>
+      <div className="news-grid">{news.map((item, i) => <NewsCard item={item} index={i} key={item.title} />)}</div>
     </div></section>
 
     <ClosingCTA />
   </main>;
 }
 
-function NewsCard({ item }: { item: typeof news[number] }) {
-  return <article className="news-card"><Image src={item.image} alt={item.imageAlt} /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><a className="text-link" href={pageToPath("news")} onClick={handleNavClick("news")}>Read full announcement <Icon name="arrow" size={16} /></a></article>;
+function NewsCard({ item, index = 0 }: { item: typeof news[number]; index?: number }) {
+  return <article className="news-card" data-reveal="" style={{ "--reveal-delay": `${index * 0.1}s` } as CSSProperties}><Image src={item.image} alt={item.imageAlt} /><div className="news-meta"><span>{item.category}</span><time>{item.date}</time></div><h3>{item.title}</h3><p>{item.summary}</p><a className="text-link" href={pageToPath("news")} onClick={handleNavClick("news")}><WaveText text="Read full announcement" /> <Icon name="arrow" size={16} /></a></article>;
 }
 
 function ClosingCTA() {
-  return <section className="closing-cta"><div className="container"><span className="eyebrow">Start your journey</span><h2>Ready to Take the Next Step?</h2><p>Explore our training programmes and speak with the centre about the right path for your future.</p><div className="button-row"><Action page="courses" variant="light">Explore courses</Action><Action page="contact" variant="outline">Contact admissions</Action></div></div></section>;
+  return <section className="closing-cta"><div className="container" data-reveal=""><span className="eyebrow">Start your journey</span><h2 className="wave-trigger">Ready to Take the Next Step?</h2><p>Explore our training programmes and speak with the centre about the right path for your future.</p><div className="button-row"><Action page="courses" variant="light">Explore courses</Action><Action page="contact" variant="outline">Contact admissions</Action></div></div></section>;
 }
 
 function PageHero({ label, title, copy, image, imageAlt = "" }: { label: string; title: string; copy: string; image?: string; imageAlt?: string }) {
-  return <section className={`page-hero ${image ? "with-image" : ""}`}><div className="container"><div><span className="eyebrow">{label}</span><h1>{title}</h1><p>{copy}</p></div>{image && <Image src={image} alt={imageAlt} priority />}</div></section>;
+  return <section className={`page-hero ${image ? "with-image" : ""}`}><div className="container"><div><span className="eyebrow">{label}</span><h1 className="wave-trigger"><span className="reveal-line"><span>{title}</span></span></h1><p>{copy}</p></div>{image && <Image src={image} alt={imageAlt} priority />}</div></section>;
 }
 
 function About() {
@@ -751,12 +764,13 @@ function App() {
   useEffect(() => {
     applyPageSeo(page);
   }, [page]);
+  useScrollReveal(page);
   const pages: Record<RoutePage, ReactNode> = {
     home: <Home />, about: <About />, courses: <Courses />, admissions: <Admissions />,
     "student-life": <StudentLife />, news: <News />, gallery: <Gallery />, contact: <Contact />,
     "not-found": <NotFound />,
   };
-  return <><Header page={page} />{pages[page]}<Footer /><IntakeFloatingNotice page={page} /></>;
+  return <><WaveCanvas /><Header page={page} />{pages[page]}<Footer /><IntakeFloatingNotice page={page} /></>;
 }
 
 export default App;
